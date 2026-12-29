@@ -1,0 +1,31 @@
+# 密钥与本地配置
+.env
+.env.*
+!.env.example
+.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/
+
+# 影片处理产物
+output/
+runs/
+artifacts/
+
+# 大文件与模型
+models/
+*.wav
+*.mp3
+*.mp4
+*.mkv
