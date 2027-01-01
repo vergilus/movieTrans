@@ -34,6 +34,23 @@ MovieTrans 面向完整影视文件，将视频依次处理为带时间戳的原
 | **M7 质量控制与复核** | 规则检查漏句、重复、ID 丢失、术语称谓偏离、说话人标签错误合并、时轴重叠/时长/行数/阅读速度；汇总低置信与翻译异常；按 ID/时间戳溯源并记录复核状态 | M1–M6 产物 → 质量报告、待复核片段清单与复核状态文件 | P0：自动规则、低质标记、文件式复核记录。（增强：波形/时间轴图形审阅界面） |
 | **M8 导出与视频合成** | 导出目标语/双语 SRT、ASS，控制标签显示；输出软字幕或硬字幕视频；记录与源视频、字幕版本和运行记录的对应关系 | M6 字幕条目 + M7 复核状态 + 原视频 → 字幕文件、嵌入字幕视频（可选）与导出记录 | 全部 P0 |
 
+### M1 媒体预处理：无损提取、音质诊断与体积预算
+
+```bash
+python -m movietrans.cli run \
+  --movie-id my_movie \
+  --input "workspace/电影文件.mkv" \
+  --stages m1 \
+  --audio-stream 1 \
+  --audio-enhance auto
+```
+
+- **常见格式支持**：基于 FFmpeg/FFprobe 解码与解封装，支持 MKV、MP4/MOV、AVI、WebM、TS/M2TS、FLV、WMV 等常见容器及内部音轨编码；`--audio-stream` 指定 `ffprobe` 中的音轨 `stream index`，缺省优先选择标记为 default 的音轨。
+- **原始音轨高保真**：先将选中音轨以 `-c:a copy` 流拷贝（零重编码、零音质损失）。若流拷贝文件不超过体积预算且无需音质修复，直接保留该原始音轨。
+- **10% 体积硬约束**：默认音频产物不超过源视频文件大小的 10%（`stage_configs.m1.max_audio_ratio` 可调）。当流拷贝超限或需要音质修复时，直接从原视频一次性完成滤镜处理与 Opus 编码（避免多次有损重编码；多声道音轨默认下混为立体声，可用 `stage_configs.m1.channels` 覆盖），码率按预算自动收敛，写盘后强制校验超限即失败。处理过程中的临时文件（如流拷贝 `original_audio.mka`、编码中的 `audio_track.ogg`）统一放在该次运行的 `m1/tmp/` 目录（位于 workspace 内），成功后校验体积并移入 `m1/` 正式产物位置、删除临时目录；失败时临时文件保留在 `m1/tmp/` 便于排查。每次运行 `m1/` 目录只保留一份正式音频。相关缓存后缀（`*.ogg`、`*.mka`、`*.flac`、`*.opus`、`*.aac`、`*.ac3`、`*.eac3`）已加入 `.gitignore`。
+- **音质“类锐化”诊断与按需修复**：检测整体响度（LUFS）、真峰值（dBTP）、动态范围（LRA）、直流偏移、80Hz 以下低频轰鸣、50/60Hz 工频哼声及谐波、频谱质心与高频滚降点（发闷/清晰度不足）、削波与底噪。`--audio-enhance auto` 只针对命中的问题施加对应链路（高通、窄带陷波、临场度与高频架式提亮、真峰值限幅、双遍 EBU R128 响度归一化（轻度 FFT 降噪默认不自动触发，可配置 `max_noise_floor_db` 开启））；`always` 强制处理，`off` 仅提取。
+- **产物**：`m1/artifact.json` 中 `audio_track_path` 为下游使用的音频（相对 workspace 路径），`quality_report` 记录修复前后响度/峰值指标、问题清单与实际应用的滤镜链，`audio_size_bytes` 与 `audio_budget_bytes` 记录体积核验结果。
+
 ### note 逻辑结构与说话者记录
 
 ```text

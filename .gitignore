@@ -26,6 +26,14 @@ models/
 *.mp3
 *.mp4
 *.mkv
+# 音频提取与中间缓存文件
+*.ogg
+*.mka
+*.flac
+*.opus
+*.aac
+*.ac3
+*.eac3
 # Byte-compiled / optimized / DLL files
 *.py[codz]
 *$py.class

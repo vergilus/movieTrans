@@ -62,6 +62,15 @@ class M1Output(BaseModel):
     segments: list[AudioSegment] = Field(default_factory=list)
     speakers: list[SpeakerProfile] = Field(default_factory=list)
     audio_track_path: str = ""
+    source_path: str = ""
+    original_audio_path: str = ""
+    enhanced_audio_path: Optional[str] = None
+    audio_size_bytes: int = 0
+    audio_budget_bytes: int = 0
+    lossless_original: bool = False
+    selected_audio_stream: dict[str, Any] = Field(default_factory=dict)
+    available_audio_streams: list[dict[str, Any]] = Field(default_factory=list)
+    quality_report: dict[str, Any] = Field(default_factory=dict)
 
 
 class ASRResult(BaseModel):
